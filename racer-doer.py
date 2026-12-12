@@ -87,13 +87,24 @@ def load_system_messages():
 def parse_prompt_choice_request(rewritten_prompt):
     """Parse a model-generated prompt-choice request, or return None for plain text."""
     stripped = rewritten_prompt.strip()
+    if stripped.startswith("```"):
+        lines = stripped.splitlines()
+        if lines and lines[0].strip().casefold().startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        stripped = "\n".join(lines).strip()
+
     if not stripped.startswith("{") or not stripped.endswith("}"):
         return None
 
     try:
         request = json.loads(stripped)
-    except json.JSONDecodeError as error:
-        raise ValueError("choice request is not valid JSON") from error
+    except json.JSONDecodeError:
+        try:
+            request = ast.literal_eval(stripped)
+        except (SyntaxError, ValueError) as error:
+            raise ValueError("choice request is not valid JSON") from error
 
     if not isinstance(request, dict):
         raise ValueError("choice request must be a JSON object")
