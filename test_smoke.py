@@ -1,6 +1,8 @@
 import ast
 import json
 import re
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -156,6 +158,18 @@ class PromptChoiceSmokeTests(unittest.TestCase):
         self.assertIsNone(build("Write a 10 page essay."))
         self.assertIsNone(build("Write a 500 word essay."))
         self.assertIsNone(build("Write a report."))
+
+
+class InstallerSmokeTests(unittest.TestCase):
+    def test_installer_help(self):
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "installer.py"), "--help"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Install Racer Doer", result.stdout)
 
 
 class ChoiceUISmokeTests(unittest.TestCase):
