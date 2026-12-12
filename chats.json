@@ -1,1 +1,13 @@
-
+{
+  "active_chat_id": "4b911c98",
+  "chats": [
+    {
+      "id": "4b911c98",
+      "title": "New chat",
+      "created_at": "2026-12-11T18:49:59.111335-08:00",
+      "updated_at": "2026-12-11T18:49:59.111335-08:00",
+      "messages": [],
+      "context_summary": ""
+    }
+  ]
+}
