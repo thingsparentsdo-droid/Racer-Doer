@@ -83,6 +83,89 @@ def load_system_messages():
         )
     return prompts
 
+
+def parse_prompt_choice_request(rewritten_prompt):
+    """Parse a model-generated prompt-choice request, or return None for plain text."""
+    stripped = rewritten_prompt.strip()
+    if not stripped.startswith("{") or not stripped.endswith("}"):
+        return None
+
+    try:
+        request = json.loads(stripped)
+    except json.JSONDecodeError as error:
+        raise ValueError("choice request is not valid JSON") from error
+
+    if not isinstance(request, dict):
+        raise ValueError("choice request must be a JSON object")
+
+    required_keys = {"question", "choices", "prompt", "you_decide_prompt"}
+    if set(request) != required_keys:
+        raise ValueError(
+            "choice request must contain question, choices, prompt, and you_decide_prompt"
+        )
+
+    question = request["question"]
+    prompt_template = request["prompt"]
+    you_decide_prompt = request["you_decide_prompt"]
+    choices = request["choices"]
+
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError("choice request question must be non-empty text")
+    if not isinstance(prompt_template, str) or not prompt_template.strip():
+        raise ValueError("choice request prompt must be non-empty text")
+    if not isinstance(you_decide_prompt, str) or not you_decide_prompt.strip():
+        raise ValueError("choice request you_decide_prompt must be non-empty text")
+    if not isinstance(choices, list) or not 2 <= len(choices) <= 5:
+        raise ValueError("choice request choices must contain 2 to 5 values")
+
+    normalized_choices = []
+    for choice in choices:
+        if isinstance(choice, bool) or not isinstance(choice, (str, int, float)):
+            raise ValueError("choice request choices must be text or numbers")
+        normalized = str(choice).strip()
+        if not normalized:
+            raise ValueError("choice request choices cannot be empty")
+        if normalized.casefold() in {"custom", "you decide"}:
+            raise ValueError("choice request choices cannot use reserved app options")
+        normalized_choices.append(normalized)
+
+    if len(set(normalized_choices)) != len(normalized_choices):
+        raise ValueError("choice request choices must be unique")
+    if prompt_template.count("{choice}") != 1 or "{{choice}}" in prompt_template:
+        raise ValueError("choice request prompt must contain one {choice} placeholder")
+    if "{choice}" in you_decide_prompt:
+        raise ValueError("you_decide_prompt must be a complete prompt")
+
+    try:
+        prompt_template.format(choice="test")
+    except (AttributeError, IndexError, KeyError, ValueError) as error:
+        raise ValueError("choice request prompt is an invalid template") from error
+
+    return {
+        "question": question.strip(),
+        "choices": normalized_choices,
+        "prompt": prompt_template,
+        "you_decide_prompt": you_decide_prompt.strip(),
+    }
+
+
+def resolve_prompt_choice_request(choice_request, selection):
+    """Apply a UI choice selection to a parsed prompt-choice request."""
+    if not isinstance(selection, dict):
+        raise ValueError("choice selection must be an object")
+
+    kind = selection.get("kind")
+    if kind == "you_decide":
+        return choice_request["you_decide_prompt"]
+    if kind != "value":
+        raise ValueError("choice selection has an unknown kind")
+
+    value = selection.get("value")
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("choice selection value must be non-empty text")
+    return choice_request["prompt"].format(choice=value.strip())
+
+
 def _empty_chat_store():
     return {"active_chat_id": None, "chats": []}
 
@@ -4113,6 +4196,7 @@ def chat_with_tools(model, chat_messages, step):
 
 while True:
     userprompt = ui.prompt()
+    original_userprompt = userprompt
     if handle_chat_command(userprompt):
         continue
     ui.begin_request()
@@ -4134,12 +4218,33 @@ while True:
         rewrite_model,
         prompt=system_messages["prompt_rewrite"].format(user_input=userprompt),
     )
-    userprompt = rewrite_response.response
-    if userprompt.startswith("simple: "):
-        userprompt = userprompt.replace("simple: ", "")
+    rewritten_prompt = rewrite_response.response.strip()
+    if rewritten_prompt.startswith("simple: "):
+        userprompt = rewritten_prompt.replace("simple: ", "", 1)
         simple = True
     else:
         simple = False
+        try:
+            choice_request = parse_prompt_choice_request(rewritten_prompt)
+        except ValueError as error:
+            ui.stop_live()
+            ui.print_info(
+                "The prompt rewrite returned an invalid choice request; "
+                f"using the original prompt instead: {error}"
+            )
+            userprompt = original_userprompt
+        else:
+            if choice_request is None:
+                userprompt = rewritten_prompt
+            else:
+                selection = ui.choose_prompt_option(
+                    choice_request["question"],
+                    choice_request["choices"],
+                )
+                userprompt = resolve_prompt_choice_request(
+                    choice_request,
+                    selection,
+                )
     messages.append({"role": "user", "content": userprompt})
     save_chat_history(messages, context_summary)
     processingtime = time.time() - processingtime

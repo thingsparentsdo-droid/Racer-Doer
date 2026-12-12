@@ -351,6 +351,38 @@ class AgentUI:
     def confirm_action(message):
         return Confirm.ask(message, default=False)
 
+    def stop_live(self):
+        if self.live is not None:
+            self.live.stop()
+            self.live = None
+
+    def choose_prompt_option(self, question, choices):
+        self.stop_live()
+        options = [str(choice) for choice in choices]
+        options.extend(["Custom", "You decide"])
+
+        while True:
+            selected = Prompt.ask(
+                question,
+                choices=options,
+                default=options[0],
+                show_choices=True,
+                case_sensitive=False,
+            )
+            if selected == "Custom":
+                custom = Prompt.ask(
+                    "Enter a custom value",
+                    default="",
+                    show_default=False,
+                )
+                if custom.strip():
+                    return {"kind": "value", "value": custom.strip()}
+                self.print_info("Custom value cannot be empty.")
+                continue
+            if selected == "You decide":
+                return {"kind": "you_decide"}
+            return {"kind": "value", "value": selected}
+
     def add_message(self, role, content):
         self.chat_history.append((role, content))
 
@@ -451,9 +483,7 @@ try {
         )
 
     def prompt(self):
-        if self.live is not None:
-            self.live.stop()
-            self.live = None
+        self.stop_live()
         if not self._voice_hint_shown:
             self.print_info(
                 "Type /voice on for push-to-talk voice mode; type /voice off to return to text."
