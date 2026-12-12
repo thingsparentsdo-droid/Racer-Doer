@@ -358,18 +358,26 @@ class AgentUI:
 
     def choose_prompt_option(self, question, choices):
         self.stop_live()
-        options = [str(choice) for choice in choices]
-        options.extend(["Custom", "You decide"])
+        choices = [str(choice) for choice in choices]
+        selection_labels = [str(index) for index in range(1, len(choices) + 1)]
+        selection_labels.extend(["C", "Y"])
+
+        self.console.print(question)
+        for index, choice in enumerate(choices, start=1):
+            self.console.print(f"{index}) {choice}")
+        self.console.print("C) Custom")
+        self.console.print("Y) You decide")
 
         while True:
             selected = Prompt.ask(
-                question,
-                choices=options,
-                default=options[0],
-                show_choices=True,
+                "Choose",
+                choices=selection_labels,
+                default="1",
+                show_choices=False,
                 case_sensitive=False,
             )
-            if selected == "Custom":
+            normalized = selected.casefold()
+            if normalized == "c":
                 custom = Prompt.ask(
                     "Enter a custom value",
                     default="",
@@ -379,9 +387,12 @@ class AgentUI:
                     return {"kind": "value", "value": custom.strip()}
                 self.print_info("Custom value cannot be empty.")
                 continue
-            if selected == "You decide":
+            if normalized == "y":
                 return {"kind": "you_decide"}
-            return {"kind": "value", "value": selected}
+            return {
+                "kind": "value",
+                "value": choices[int(normalized) - 1],
+            }
 
     def add_message(self, role, content):
         self.chat_history.append((role, content))

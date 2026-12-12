@@ -177,6 +177,29 @@ def resolve_prompt_choice_request(choice_request, selection):
     return choice_request["prompt"].format(choice=value.strip())
 
 
+def build_essay_page_choice_request(rewritten_prompt):
+    """Create a page-count choice request for a plain essay prompt."""
+    prompt = rewritten_prompt.strip()
+    if not re.search(r"\bessay\b", prompt, re.IGNORECASE):
+        return None
+
+    explicit_length = (
+        r"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|"
+        r"eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|"
+        r"eighteen|nineteen|twenty)\s*(?:-?\s*)(?:page|pages|word|words)\b"
+    )
+    if re.search(explicit_length, prompt, re.IGNORECASE):
+        return None
+
+    prompt = prompt.rstrip()
+    return {
+        "question": "How many pages should the essay be?",
+        "choices": ["1 page", "2 pages", "3 pages"],
+        "prompt": f"{prompt} The essay should be {{choice}} long.",
+        "you_decide_prompt": f"{prompt} Choose an appropriate page count.",
+    }
+
+
 def _empty_chat_store():
     return {"active_chat_id": None, "chats": []}
 
@@ -4246,8 +4269,8 @@ while True:
             userprompt = original_userprompt
         else:
             if choice_request is None:
-                userprompt = rewritten_prompt
-            else:
+                choice_request = build_essay_page_choice_request(rewritten_prompt)
+            if choice_request is not None:
                 selection = ui.choose_prompt_option(
                     choice_request["question"],
                     choice_request["choices"],
@@ -4256,6 +4279,8 @@ while True:
                     choice_request,
                     selection,
                 )
+            else:
+                userprompt = rewritten_prompt
     messages.append({"role": "user", "content": userprompt})
     save_chat_history(messages, context_summary)
     processingtime = time.time() - processingtime
