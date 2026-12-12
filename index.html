@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Racer Doer is a local terminal AI assistant powered by Ollama.">
+  <title>Racer Doer - Local AI in Your Terminal</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111f;
+      --panel: #0d1b2e;
+      --panel-2: #10243d;
+      --text: #edf7ff;
+      --muted: #9fb4c8;
+      --accent: #67e8d2;
+      --accent-2: #a5b4fc;
+      --border: #263c55;
+      --code: #06101b;
+      --shadow: 0 18px 60px rgba(0, 0, 0, .35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(103, 232, 210, .12), transparent 30rem),
+        radial-gradient(circle at 90% 10%, rgba(165, 180, 252, .12), transparent 28rem),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration-thickness: .08em;
+      text-underline-offset: .18em;
+    }
+
+    a:hover,
+    a:focus-visible {
+      color: #b8fff3;
+    }
+
+    .wrap {
+      width: min(1120px, calc(100% - 2rem));
+      margin: 0 auto;
+    }
+
+    header {
+      padding: 1rem 0;
+      border-bottom: 1px solid rgba(38, 60, 85, .7);
+      background: rgba(7, 17, 31, .82);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(14px);
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      color: var(--text);
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .8rem 1.2rem;
+      font-size: .92rem;
+    }
+
+    .hero {
+      padding: clamp(4.5rem, 10vw, 8rem) 0 4rem;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr);
+      gap: 2.5rem;
+      align-items: center;
+    }
+
+    .eyebrow {
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      font-size: .78rem;
+    }
+
+    h1,
+    h2,
+    h3 {
+      line-height: 1.15;
+      margin-top: 0;
+    }
+
+    h1 {
+      font-size: clamp(3rem, 8vw, 6.4rem);
+      letter-spacing: -.055em;
+      margin-bottom: 1.2rem;
+    }
+
+    h2 {
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      letter-spacing: -.035em;
+      margin-bottom: 1.1rem;
+    }
+
+    h3 {
+      font-size: 1.15rem;
+      margin-bottom: .6rem;
+    }
+
+    .lead {
+      max-width: 42rem;
+      color: var(--muted);
+      font-size: clamp(1.05rem, 2vw, 1.25rem);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .8rem;
+      margin-top: 2rem;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 3rem;
+      padding: .72rem 1.1rem;
+      border: 1px solid var(--border);
+      border-radius: .75rem;
+      background: var(--panel);
+      color: var(--text);
+      font-weight: 750;
+      text-decoration: none;
+    }
+
+    .button:hover,
+    .button:focus-visible {
+      background: var(--panel-2);
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .button.primary {
+      background: var(--accent);
+      color: #06101b;
+      border-color: var(--accent);
+    }
+
+    .button.primary:hover,
+    .button.primary:focus-visible {
+      background: #b8fff3;
+      color: #06101b;
+    }
+
+    .terminal {
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      background: var(--code);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .terminal-bar {
+      display: flex;
+      gap: .4rem;
+      padding: .75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      background: #0b1726;
+    }
+
+    .dot {
+      width: .68rem;
+      height: .68rem;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .dot:nth-child(1) {
+      background: #ff6b6b;
+    }
+
+    .dot:nth-child(2) {
+      background: #ffd166;
+    }
+
+    .dot:nth-child(3) {
+      background: #67e8d2;
+    }
+
+    pre {
+      margin: 0;
+      padding: 1.35rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: #d8fff8;
+      font: 500 .92rem/1.7 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    section {
+      padding: 4.5rem 0;
+    }
+
+    section + section {
+      border-top: 1px solid rgba(38, 60, 85, .65);
+    }
+
+    .section-intro {
+      max-width: 45rem;
+      color: var(--muted);
+      margin-bottom: 2rem;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      padding: 1.35rem;
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      background: linear-gradient(145deg, rgba(16, 36, 61, .92), rgba(13, 27, 46, .92));
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .18);
+    }
+
+    .card p {
+      color: var(--muted);
+      margin-bottom: 0;
+    }
+
+    .install-card code {
+      display: block;
+      padding: .9rem;
+      border-radius: .7rem;
+      background: var(--code);
+      color: #d8fff8;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font: .84rem/1.55 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      counter-reset: steps;
+    }
+
+    .step {
+      counter-increment: steps;
+      padding: 1.35rem;
+      border-left: 3px solid var(--accent);
+      background: rgba(13, 27, 46, .72);
+    }
+
+    .step h3::before {
+      content: counter(steps, decimal-leading-zero) " ";
+      color: var(--accent);
+    }
+
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .75rem;
+    }
+
+    footer {
+      padding: 2.5rem 0;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    footer .wrap {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    @media (max-width: 800px) {
+      .hero-grid,
+      .cards,
+      .steps {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        padding-top: 3.5rem;
+      }
+
+      nav {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="wrap" aria-label="Primary navigation">
+      <a class="brand" href="#top">RACER / DOER</a>
+      <div class="nav-links">
+        <a href="#install">Install</a>
+        <a href="#features">Features</a>
+        <a href="#start">Start</a>
+        <a href="https://github.com/thingsparentsdo-droid/racer-doer">GitHub</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="eyebrow">Local AI terminal assistant</div>
+          <h1>Racer Doer</h1>
+          <p class="lead">
+            A fast, local command-line assistant that rewrites prompts, asks
+            for missing choices, uses tools, keeps chat history, and runs with
+            Ollama.
+          </p>
+          <div class="actions">
+            <a class="button primary" href="#install">Install Racer Doer</a>
+            <a class="button" href="https://github.com/thingsparentsdo-droid/racer-doer/releases/latest">Latest release</a>
+          </div>
+        </div>
+
+        <div class="terminal" aria-label="Racer Doer terminal example">
+          <div class="terminal-bar" aria-hidden="true">
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+          </div>
+          <pre><span aria-hidden="true">&gt;</span> write an essay on space shuttles
+
+How many pages should the essay be?
+1) 1 page
+2) 2 pages
+3) 3 pages
+C) Custom
+Y) You decide</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="eyebrow">Built for the terminal</div>
+        <h2>Local, useful, and interactive</h2>
+        <p class="section-intro">
+          Racer Doer keeps the workflow on your computer and turns ambiguous
+          requests into clear, actionable prompts.
+        </p>
+        <div class="cards">
+          <article class="card">
+            <h3>Prompt choices</h3>
+            <p>When a request needs a decision, Racer Doer asks with numbered choices, custom input, or You decide.</p>
+          </article>
+          <article class="card">
+            <h3>Local Ollama models</h3>
+            <p>Uses Gemma models through Ollama so the assistant can work locally on your machine.</p>
+          </article>
+          <article class="card">
+            <h3>Saved chats and tools</h3>
+            <p>Keep chat history, switch conversations, and use built-in tools for common terminal tasks.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <div class="eyebrow">One-command install</div>
+        <h2>Choose your platform</h2>
+        <p class="section-intro">
+          The installer creates a per-user Python environment, installs app
+          dependencies, installs Ollama when needed, downloads the required
+          Gemma models, and creates a <code>racer</code> command.
+        </p>
+
+        <div class="cards">
+          <article class="card install-card">
+            <h3>Windows</h3>
+            <code>$exe = Join-Path $env:TEMP "racer-installer.exe"
+Invoke-WebRequest "https://github.com/thingsparentsdo-droid/racer-doer/releases/latest/download/racer-installer.exe" -OutFile $exe
+&amp; $exe</code>
+          </article>
+
+          <article class="card install-card">
+            <h3>Linux</h3>
+            <code>curl -fsSL https://github.com/thingsparentsdo-droid/racer-doer/releases/latest/download/install-linux.sh | bash</code>
+          </article>
+
+          <article class="card install-card">
+            <h3>macOS</h3>
+            <code>curl -fsSL https://github.com/thingsparentsdo-droid/racer-doer/releases/latest/download/install-macos.sh | bash</code>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="start">
+      <div class="wrap">
+        <div class="eyebrow">First run</div>
+        <h2>Open a new terminal and start</h2>
+        <div class="steps">
+          <article class="step">
+            <h3>Open a new terminal</h3>
+            <p>The installer updates your terminal PATH. A new terminal makes the <code>racer</code> command available.</p>
+          </article>
+          <article class="step">
+            <h3>Run Racer Doer</h3>
+            <p>Type <code>racer</code> and press Enter.</p>
+          </article>
+          <article class="step">
+            <h3>Explore commands</h3>
+            <p>Use <code>/help</code>, <code>/new</code>, <code>/chats</code>, <code>/voice on</code>, or <code>/voice off</code>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="links">
+      <div class="wrap">
+        <div class="eyebrow">Project links</div>
+        <h2>Learn more and get the tools</h2>
+        <p class="section-intro">
+          Racer Doer is open source. Ollama and Python are external projects
+          required by the local assistant.
+        </p>
+        <div class="links">
+          <a class="button primary" href="https://github.com/thingsparentsdo-droid/racer-doer">GitHub repository</a>
+          <a class="button" href="https://github.com/thingsparentsdo-droid/racer-doer/releases/latest">Latest release</a>
+          <a class="button" href="https://github.com/thingsparentsdo-droid/racer-doer/issues">Report an issue</a>
+          <a class="button" href="https://ollama.com/download">Download Ollama</a>
+          <a class="button" href="https://www.python.org/downloads/">Download Python</a>
+          <a class="button" href="https://github.com/thingsparentsdo-droid/racer-doer#readme">Read the README</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Racer Doer - local AI in your terminal.</span>
+      <span>Built for Windows, Linux, and macOS.</span>
+    </div>
+  </footer>
+</body>
+</html>
