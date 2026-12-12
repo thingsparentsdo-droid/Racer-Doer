@@ -28,7 +28,7 @@ from datetime import datetime
 from pathlib import Path
 from ui_handler import AgentUI
 
-version = "v4.1.1-voice"
+version = "v4.2.1-choice"
 ui = AgentUI(version)
 ui.render_header()
 tool_steps = {"pondering", "thinking", "evaluating", "reforming"}
@@ -672,7 +672,7 @@ def generate_with_trace(agent_name, model, **arguments):
 
 
 def generate(prompt, model="gemma4:e2b"):
-    """Generate a response with the model's streamed thinking trace."""
+    """Generate a response with the model's streamed thinking trace. Only use for subagents, not for main tasks."""
     return generate_with_trace(
         f"Tool generate ({model})",
         model,
@@ -3968,7 +3968,7 @@ register_tool(git_diff, steps={"pondering", "thinking", "evaluating", "reforming
 register_tool(get_python_version, steps={"pondering", "thinking", "evaluating", "reforming"})
 register_tool(getrequest, steps={"pondering", "thinking", "evaluating", "reforming"})
 register_tool(postrequest, steps={"thinking","reforming"})
-#register_tool(generate, steps={"pondering", "thinking", "evaluating", "reforming"})
+register_tool(generate, steps={"pondering", "thinking", "evaluating", "reforming"})
 register_tool(inspect_python_file, steps=tool_steps)
 register_tool(analyze_dependencies, steps=tool_steps)
 register_tool(check_syntax, steps=tool_steps)
