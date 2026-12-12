@@ -28,7 +28,7 @@ from datetime import datetime
 from pathlib import Path
 from ui_handler import AgentUI
 
-version = "v4.2.4-install"
+version = "v4.2.5-web"
 ui = AgentUI(version)
 ui.render_header()
 tool_steps = {"pondering", "thinking", "evaluating", "reforming"}
